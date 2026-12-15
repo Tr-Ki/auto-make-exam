@@ -5,6 +5,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import {
+  ConfirmedManualExamResult,
+  ManualExamBuilder,
+} from "@/components/ManualExamBuilder";
 import { MathText } from "@/components/MathText";
 import {
   PrintPreviewDocument,
@@ -67,6 +71,7 @@ import {
 } from "lucide-react";
 
 type StudioTab = "create" | "exams" | "reports";
+type StudioMode = DocumentType | "from_existing";
 
 interface MatrixRow {
   topic: string;
@@ -78,7 +83,7 @@ interface MatrixRow {
 }
 
 const DOCUMENT_TYPE_OPTIONS: Array<{
-  id: DocumentType;
+  id: StudioMode;
   label: string;
   desc: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -100,6 +105,12 @@ const DOCUMENT_TYPE_OPTIONS: Array<{
     label: "Giáo án",
     desc: "Chuẩn GDPT 2018 · 4 hoạt động CV 5512",
     icon: BookOpen,
+  },
+  {
+    id: "from_existing",
+    label: "Tạo từ câu hỏi có sẵn",
+    desc: "Nhập thủ công hoặc tải file câu hỏi và đáp án",
+    icon: SlidersHorizontal,
   },
 ];
 
@@ -225,8 +236,11 @@ function StudioContent() {
     ["create", "exams", "reports"].includes(initialTab) ? initialTab : "create"
   );
 
-  // Step (a) + (b): Document Type + Prompt -> Spec -> Generate
-  const [selectedDocType, setSelectedDocType] = useState<DocumentType>("exam");
+  // Step (a) + (b) + (existing): Studio Mode + Document Type + Prompt -> Spec -> Generate
+  const [studioMode, setStudioMode] = useState<StudioMode>("exam");
+  const selectedDocType: DocumentType =
+    studioMode === "from_existing" ? "exam" : studioMode;
+  const setSelectedDocType = (nextType: DocumentType) => setStudioMode(nextType);
   const [selectedBookSeries, setSelectedBookSeries] =
     useState<BookSeries>("ket_noi_tri_thuc");
   const [selectedAbilityGroup, setSelectedAbilityGroup] = useState<
@@ -244,6 +258,7 @@ function StudioContent() {
   const [draftSubject, setDraftSubject] = useState("");
   const [draftGrade, setDraftGrade] = useState("");
   const [draftDuration, setDraftDuration] = useState(15);
+  const [draftInstructions, setDraftInstructions] = useState("");
   const [draftMatrix, setDraftMatrix] = useState<MatrixRow[]>([]);
   const [draftQuestions, setDraftQuestions] = useState<Question[]>([]);
   const [validationWarnings, setValidationWarnings] = useState<string[]>([]);
@@ -286,15 +301,40 @@ function StudioContent() {
     setSubmissions(getSubmissions());
   }, []);
 
-  const handleSelectDocType = (nextType: DocumentType) => {
-    setSelectedDocType(nextType);
-    const firstSample = SAMPLE_PROMPTS_BY_TYPE[nextType][0];
-    setPrompt(firstSample.prompt);
-    if (firstSample.bookSeries) {
-      setSelectedBookSeries(firstSample.bookSeries);
+  const handleSelectStudioMode = (nextMode: StudioMode) => {
+    setStudioMode(nextMode);
+    if (nextMode !== "from_existing") {
+      const firstSample = SAMPLE_PROMPTS_BY_TYPE[nextMode][0];
+      setPrompt(firstSample.prompt);
+      if (firstSample.bookSeries) {
+        setSelectedBookSeries(firstSample.bookSeries);
+      }
     }
     setSpec(null);
     setErrorMsg(null);
+    setExportNotice(null);
+  };
+
+  const handleConfirmManualExam = (result: ConfirmedManualExamResult) => {
+    setDraftTitle(result.title);
+    setDraftSubject(result.subject);
+    setDraftGrade(result.grade);
+    setDraftDuration(result.durationMinutes);
+    setDraftInstructions(result.instructions);
+    setDraftMatrix(result.matrix);
+    setDraftQuestions(result.questions);
+    setDraftWorksheet(null);
+    setDraftLessonPlan(null);
+    setSuspectLessonSteps([]);
+    setSavedExam(null);
+    setSavedStudyDoc(null);
+    setValidationWarnings([]);
+    setExportNotice(null);
+    setLastUsage({
+      inputTokens: 0,
+      outputTokens: 0,
+      provider: "manual",
+    });
   };
 
   const handleAnalyzeSpec = async () => {
@@ -497,7 +537,9 @@ function StudioContent() {
       grade: draftGrade || "Lớp 10",
       curriculum: "GDPT 2018",
       durationMinutes: Math.max(5, Number(draftDuration) || 15),
-      description: `Đề thi ${draftSubject} (${draftGrade}) sinh bởi AI Studio.`,
+      description:
+        draftInstructions.trim() ||
+        `Đề thi ${draftSubject} (${draftGrade}) soạn trong Studio.`,
       createdBy: "Giáo viên",
       createdAt: new Date().toISOString().slice(0, 10),
       isPublic: true,
@@ -657,21 +699,21 @@ function StudioContent() {
             {/* Left Column: Document Type + Prompt + Spec Editor */}
             <div className="no-print space-y-6 lg:col-span-5">
               <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-                {/* 3 Document Types Selector */}
-                <div className="mb-4">
+                {/* 4 Document Types Selector */}
+                <div className={studioMode === "from_existing" ? "" : "mb-4"}>
                   <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-600">
                     Chọn loại tài liệu
                   </p>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     {DOCUMENT_TYPE_OPTIONS.map((opt) => {
                       const Icon = opt.icon;
-                      const active = selectedDocType === opt.id;
+                      const active = studioMode === opt.id;
                       return (
                         <button
                           key={opt.id}
                           type="button"
                           aria-pressed={active}
-                          onClick={() => handleSelectDocType(opt.id)}
+                          onClick={() => handleSelectStudioMode(opt.id)}
                           className={`flex flex-col items-start rounded-xl border p-2.5 text-left transition ${
                             active
                               ? "border-blue-600 bg-blue-50 text-blue-900 shadow-xs"
@@ -680,7 +722,7 @@ function StudioContent() {
                         >
                           <div className="flex items-center gap-1.5 text-xs font-bold">
                             <Icon
-                              className={`h-3.5 w-3.5 ${
+                              className={`h-3.5 w-3.5 shrink-0 ${
                                 active ? "text-blue-600" : "text-slate-500"
                               }`}
                             />
@@ -695,6 +737,8 @@ function StudioContent() {
                   </div>
                 </div>
 
+                {studioMode !== "from_existing" && (
+                  <>
                 {/* Extra quick options per doc type */}
                 {selectedDocType === "lesson_plan" && (
                   <div className="mb-4">
@@ -858,10 +902,16 @@ function StudioContent() {
                     )}
                   </button>
                 </div>
+                  </>
+                )}
               </section>
 
+              {studioMode === "from_existing" && (
+                <ManualExamBuilder onConfirmExam={handleConfirmManualExam} />
+              )}
+
               {/* Editable Spec Card (Step 1 -> Step 2) */}
-              {spec && (
+              {studioMode !== "from_existing" && spec && (
                 <section className="rounded-2xl border border-blue-200 bg-white p-6 shadow-xs">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                     <h2 className="text-base font-bold text-slate-900">
@@ -1156,7 +1206,9 @@ function StudioContent() {
                   <Sparkles className="h-10 w-10 text-blue-600" />
                   <h3 className="mt-3 text-base font-bold text-slate-900">
                     Bản nháp{" "}
-                    {selectedDocType === "worksheet"
+                    {studioMode === "from_existing"
+                      ? "Bài kiểm tra từ câu hỏi có sẵn"
+                      : selectedDocType === "worksheet"
                       ? "Phiếu bài tập"
                       : selectedDocType === "lesson_plan"
                       ? "Giáo án GDPT 2018"
@@ -1164,9 +1216,19 @@ function StudioContent() {
                     sẽ hiển thị tại đây
                   </h3>
                   <p className="mt-1 max-w-md text-sm text-slate-600">
-                    Bấm <strong>Phân tích Spec</strong> để xem & chỉnh thông số
-                    trước, hoặc bấm <strong>Sinh ngay</strong> để tạo tài liệu
-                    chuẩn cấu trúc tức thì.
+                    {studioMode === "from_existing" ? (
+                      <>
+                        Nhập câu hỏi thủ công hoặc tải file ở cột bên trái, rồi
+                        bấm <strong>Xác nhận dữ liệu & Tạo bài kiểm tra</strong>{" "}
+                        để lưu, mở phòng thi, xuất DOCX hoặc in A4.
+                      </>
+                    ) : (
+                      <>
+                        Bấm <strong>Phân tích Spec</strong> để xem & chỉnh thông
+                        số trước, hoặc bấm <strong>Sinh ngay</strong> để tạo tài
+                        liệu chuẩn cấu trúc tức thì.
+                      </>
+                    )}
                   </p>
                 </div>
               ) : draftWorksheet ? (
@@ -1179,8 +1241,9 @@ function StudioContent() {
                         </span>
                         {lastUsage && (
                           <span className="font-mono text-[11px] text-slate-500">
-                            {lastUsage.provider} · {lastUsage.inputTokens} in /{" "}
-                            {lastUsage.outputTokens} out tokens
+                            {lastUsage.provider === "manual"
+                              ? "Từ câu hỏi có sẵn · Không gọi LLM"
+                              : `${lastUsage.provider} · ${lastUsage.inputTokens} in / ${lastUsage.outputTokens} out tokens`}
                           </span>
                         )}
                       </div>
@@ -1439,8 +1502,9 @@ function StudioContent() {
                         </span>
                         {lastUsage && (
                           <span className="font-mono text-[11px] text-slate-500">
-                            {lastUsage.provider} · {lastUsage.inputTokens} in /{" "}
-                            {lastUsage.outputTokens} out tokens
+                            {lastUsage.provider === "manual"
+                              ? "Từ câu hỏi có sẵn · Không gọi LLM"
+                              : `${lastUsage.provider} · ${lastUsage.inputTokens} in / ${lastUsage.outputTokens} out tokens`}
                           </span>
                         )}
                       </div>
@@ -1748,8 +1812,9 @@ function StudioContent() {
                         </span>
                         {lastUsage && (
                           <span className="font-mono text-[11px] text-slate-500">
-                            {lastUsage.provider} · {lastUsage.inputTokens} in /{" "}
-                            {lastUsage.outputTokens} out tokens
+                            {lastUsage.provider === "manual"
+                              ? "Từ câu hỏi có sẵn · Không gọi LLM"
+                              : `${lastUsage.provider} · ${lastUsage.inputTokens} in / ${lastUsage.outputTokens} out tokens`}
                           </span>
                         )}
                       </div>

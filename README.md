@@ -28,11 +28,14 @@ Vào mục **Vào thi bằng mã** tại https://auto-make-exam.vercel.app/exam/
 
 ## Tính năng đã hoàn thiện
 
-### 1. AI Studio (`/studio`) — 3 loại tài liệu
+### 1. AI Studio (`/studio`) — 4 chế độ tạo tài liệu
 - **Đề thi (4 dạng câu hỏi cốt lõi)**: Luồng *Mô tả tự nhiên → Phân tích Spec (chỉnh nhanh ma trận, mức độ nhận biết/thông hiểu/vận dụng/vận dụng cao, thời lượng, số câu) → Sinh đề qua server LLM + kiểm định Zod Schema (tự retry tối đa 2 lần) → Kiểm tra ngữ nghĩa đáp án/trùng lặp → Phát hành mã phòng thi 6 ký tự*.
 - **Phiếu bài tập phân hóa**: Tạo phiếu bám sát mục tiêu/kỹ năng trọng tâm, phân hóa rõ theo 3 mức **Cơ bản · Trung bình · Nâng cao**, có tùy chọn nhóm năng lực mục tiêu, gợi ý, đáp án và lời giải chi tiết.
 - **Giáo án GDPT 2018 (Công văn 5512)**: Hỗ trợ chọn bộ sách (**Kết nối tri thức với cuộc sống**, **Chân trời sáng tạo**, **Cánh diều**, **Khác**); sinh đủ *I. Mục tiêu (Kiến thức, Năng lực, Phẩm chất)*, *II. Thiết bị & học liệu (GV/HS)*, *III. Tiến trình 4 hoạt động (Khởi động, Hình thành kiến thức, Luyện tập, Vận dụng)* và *IV. Đánh giá & dặn dò*.
-- **Lưu trữ trên trình duyệt**: Đề thi, Phiếu bài tập và Giáo án được lưu cục bộ bằng `localStorage` để giáo viên mở xem lại, chỉnh sửa hoặc xóa bất kỳ lúc nào.
+- **Tạo từ câu hỏi có sẵn (Không cần LLM)**:
+  - **1. Nhập thủ công**: Thêm/sửa/nhân bản/xóa/sắp xếp câu hỏi thuộc 4 dạng (`Trắc nghiệm`, `Đúng / Sai`, `Trả lời ngắn`, `Tự luận`), nhập điểm từng câu, tự tính tổng điểm, hiển thị KaTeX trực tiếp và bảng xem trước danh sách câu hỏi.
+  - **2. Tải file câu hỏi & đáp án**: Hỗ trợ tải **1 file chung** hoặc **2 file riêng** (file câu hỏi + file đáp án) định dạng `DOCX`, `PDF`, `XLSX`, `CSV`, `JPG`, `PNG` (giới hạn `5 MB`, kiểm tra MIME + magic bytes). File văn bản/bảng tính được xử lý trực tiếp trên server mà không gọi LLM; mục không chắc chắn được gắn nhãn **Cần kiểm tra** trước khi xác nhận dữ liệu; ảnh chụp/PDF scan hỗ trợ tùy chọn bật **Nhờ AI nhận diện**.
+- **Lưu trữ trên trình duyệt**: Đề thi, Phiếu bài tập và Giáo án được lưu cục bộ bằng `localStorage` để giáo viên mở xem lại, chỉnh sửa, xuất `.docx`, in A4 hoặc mở phòng thi bất kỳ lúc nào.
 
 ### 2. Công thức KaTeX, Xuất Word (`.docx`) & In A4
 - **Hiển thị KaTeX**: Hỗ trợ cả inline (`$...$`, `\(...\)`) và display math (`$$...$$`, `\[...\]`), làm sạch HTML theo allowlist (`sanitizeKatexHtml`) và hiển thị pill cảnh báo thân thiện nếu công thức sai cú pháp mà không làm hỏng trang.
@@ -53,7 +56,7 @@ Vào mục **Vào thi bằng mã** tại https://auto-make-exam.vercel.app/exam/
 
 - **Framework**: Next.js 16 (App Router, Turbopack), React 19, TypeScript
 - **Giao diện & Công thức**: Tailwind CSS v4, Lucide Icons, KaTeX (`katex`)
-- **Xuất tài liệu & Kiểm định**: `docx` (Word + OMML), `zod`, `zod-to-json-schema`
+- **Xuất / Trích xuất tài liệu & Kiểm định**: `docx` (Word + OMML), `unpdf` (đọc PDF), `zod`, `zod-to-json-schema`
 - **Kiểm thử**: Vitest (`vitest run`)
 
 ---
