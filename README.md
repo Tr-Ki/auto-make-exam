@@ -1,18 +1,21 @@
 # auto-make-exam (EduExam.ai)
 
-Nền tảng tạo đề thi bằng AI, khảo thí trực tuyến hỗ trợ **13 dạng câu hỏi chuẩn hóa**, chấm điểm tự động theo Scoring Rubrics và Gia sư AI Socratic 24/7.
+Công cụ miễn phí, không cần đăng nhập dành cho **giáo viên Việt Nam** soạn **Đề thi**, **Phiếu bài tập** và **Giáo án chuẩn GDPT 2018** bằng AI, tích hợp hiển thị công thức **KaTeX**, xuất file **Word (`.docx`)** có phương trình OMML, xem trước & **In A4**, cùng phòng thi trực tuyến hỗ trợ **13 dạng câu hỏi chuẩn hóa**.
 
-## Truy cập trực tuyến (Live Demo)
+---
 
-- **Trang chủ (Production URL)**: https://auto-make-exam.vercel.app
+## Truy cập trang web trực tuyến
+
+- **Trang chủ**: https://auto-make-exam.vercel.app
+- **AI Studio (Soạn Đề thi · Phiếu bài tập · Giáo án)**: https://auto-make-exam.vercel.app/studio
 - **Trải nghiệm 13 dạng câu hỏi**: https://auto-make-exam.vercel.app/question-types
 - **Kho đề thi công khai**: https://auto-make-exam.vercel.app/exam-library
 - **Vào thi bằng mã**: https://auto-make-exam.vercel.app/exam/code-entry
-- **AI Exam Studio (Tạo đề & Quản lý)**: https://auto-make-exam.vercel.app/studio
+- **Điều khoản & Quyền riêng tư**: https://auto-make-exam.vercel.app/terms
 - **Bảng giá**: https://auto-make-exam.vercel.app/pricing
 
 ### Mã đề trải nghiệm nhanh
-Vào mục **Vào thi bằng mã** và nhập một trong các mã sau:
+Vào mục **Vào thi bằng mã** tại https://auto-make-exam.vercel.app/exam/code-entry và nhập một trong các mã:
 
 | Mã đề | Nội dung |
 | :--- | :--- |
@@ -23,37 +26,61 @@ Vào mục **Vào thi bằng mã** và nhập một trong các mã sau:
 
 ---
 
-## Tính năng chính
+## Tính năng đã hoàn thiện
 
-- **AI Exam Studio (`/studio`)**: Sinh đề thi tự động từ chủ đề hoặc ngữ liệu đầu vào, hiệu đính câu hỏi, phát hành mã phòng thi 6 ký tự, xem báo cáo điểm và xuất in PDF.
-- **13 dạng câu hỏi chuẩn hóa (`/question-types`)**:
-  1. Trắc nghiệm 1 đáp án (`mcq_single`)
-  2. Trắc nghiệm nhiều đáp án (`mcq_multiple`)
-  3. Đúng / Sai (`true_false`)
-  4. Đúng / Sai 4 mệnh đề — chuẩn THPT 2025 (`true_false_multi`)
-  5. True / False / Not Given — chuẩn IELTS (`true_false_ng`)
-  6. Điền vào chỗ trống (`fill_blank`)
-  7. Trả lời ngắn (`short_answer`)
-  8. Trả lời bằng số có sai số (`numerical`)
-  9. Điền chọn Dropdown (`cloze_dropdown`)
-  10. Nối đôi (`matching`)
-  11. Sắp xếp thứ tự (`ordering`)
-  12. Tự luận chấm theo Scoring Rubric (`essay`)
-  13. Nói có ghi âm trực tiếp qua trình duyệt (`speaking`)
-- **Phòng thi trực tuyến (`/exam/[id]`)**: Đếm ngược thời gian, bảng điều hướng câu hỏi, giám sát chuyển tab (`visibilitychange` / `blur`), chế độ Ôn tập có Gia sư AI gợi ý từng bước.
-- **Chạy độc lập hoặc gắn LLM thật**: Hoạt động ngay ở chế độ Demo không cần API key; hỗ trợ cấu hình Gemini (`gemini-2.5-flash`) hoặc OpenAI (`gpt-4o-mini`) trong AI Studio hoặc qua biến môi trường `GEMINI_API_KEY` / `OPENAI_API_KEY`.
+### 1. AI Studio (`/studio`) — 3 loại tài liệu
+- **Đề thi (4 dạng câu hỏi cốt lõi)**: Luồng *Mô tả tự nhiên → Phân tích Spec (chỉnh nhanh ma trận, mức độ nhận biết/thông hiểu/vận dụng/vận dụng cao, thời lượng, số câu) → Sinh đề qua server LLM + kiểm định Zod Schema (tự retry tối đa 2 lần) → Kiểm tra ngữ nghĩa đáp án/trùng lặp → Phát hành mã phòng thi 6 ký tự*.
+- **Phiếu bài tập phân hóa**: Tạo phiếu bám sát mục tiêu/kỹ năng trọng tâm, phân hóa rõ theo 3 mức **Cơ bản · Trung bình · Nâng cao**, có tùy chọn nhóm năng lực mục tiêu, gợi ý, đáp án và lời giải chi tiết.
+- **Giáo án GDPT 2018 (Công văn 5512)**: Hỗ trợ chọn bộ sách (**Kết nối tri thức với cuộc sống**, **Chân trời sáng tạo**, **Cánh diều**, **Khác**); sinh đủ *I. Mục tiêu (Kiến thức, Năng lực, Phẩm chất)*, *II. Thiết bị & học liệu (GV/HS)*, *III. Tiến trình 4 hoạt động (Khởi động, Hình thành kiến thức, Luyện tập, Vận dụng)* và *IV. Đánh giá & dặn dò*.
+- **Lưu trữ trên trình duyệt**: Đề thi, Phiếu bài tập và Giáo án được lưu cục bộ bằng `localStorage` để giáo viên mở xem lại, chỉnh sửa hoặc xóa bất kỳ lúc nào.
+
+### 2. Công thức KaTeX, Xuất Word (`.docx`) & In A4
+- **Hiển thị KaTeX**: Hỗ trợ cả inline (`$...$`, `\(...\)`) và display math (`$$...$$`, `\[...\]`), làm sạch HTML theo allowlist (`sanitizeKatexHtml`) và hiển thị pill cảnh báo thân thiện nếu công thức sai cú pháp mà không làm hỏng trang.
+- **Xuất Word (`.docx`)**: Xuất file Word khổ A4 chuẩn Việt Nam cho cả Đề thi, Phiếu bài tập và Giáo án bằng `docx`; chuyển đổi công thức Toán/Lý sang Word Equation (OMML) qua `docx/math`, tự động fallback sang văn bản Unicode dễ đọc và thông báo cho giáo viên khi gặp macro chưa hỗ trợ; cho phép bật/tắt đáp án & lời giải chi tiết.
+- **Xem trước & In A4**: Modal xem trước khổ A4 đáp ứng trên desktop & mobile, tùy chọn **Kèm đáp án** / **Kèm lời giải chi tiết**, CSS `@media print` ẩn điều khiển và hạn chế ngắt câu hỏi/bảng/công thức giữa trang.
+
+### 3. Phòng thi trực tuyến 13 dạng câu hỏi (`/exam/[id]`)
+- Hỗ trợ đầy đủ 13 dạng: `mcq_single`, `mcq_multiple`, `true_false`, `true_false_multi`, `true_false_ng`, `fill_blank`, `short_answer`, `numerical`, `cloze_dropdown`, `matching`, `ordering`, `essay`, `speaking`.
+- Đếm ngược thời gian, theo dõi chuyển tab (`visibilitychange` / `blur`), chấm điểm tự động và báo cáo điểm trong AI Studio.
+
+### 4. Bảo mật & Chống lạm dụng phía Server
+- Toàn bộ khóa API LLM (`GEMINI_API_KEY`) chỉ chạy ở server (đã loại bỏ hoàn toàn việc nhận key từ phía client).
+- Giới hạn tần suất theo IP (`RATE_LIMIT_IP_RPM`) và trần lượt sinh toàn hệ thống theo ngày giờ Việt Nam (`DAILY_GENERATION_CAP`), áp dụng cơ chế *fail-closed* khi thiếu cấu hình bắt buộc (sử dụng Upstash Redis ở môi trường production trên Vercel).
+
+---
 
 ## Công nghệ sử dụng
 
-- **Framework**: Next.js 16 (App Router), React 19, TypeScript
-- **UI & Styling**: Tailwind CSS v4, Lucide Icons, Google Fonts (`Commissioner`, `JetBrains Mono`)
-- **Lưu trữ & AI**: Client-first `localStorage` + API Routes (`/api/ai/generate-exam`, `/api/ai/grade`, `/api/ai/tutor`)
+- **Framework**: Next.js 16 (App Router, Turbopack), React 19, TypeScript
+- **Giao diện & Công thức**: Tailwind CSS v4, Lucide Icons, KaTeX (`katex`)
+- **Xuất tài liệu & Kiểm định**: `docx` (Word + OMML), `zod`, `zod-to-json-schema`
+- **Kiểm thử**: Vitest (`vitest run`)
 
-## Cài đặt & Chạy local
+---
+
+## Cài đặt & Chạy trên máy cá nhân
 
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
 ```
 
 Mở trình duyệt tại `http://localhost:3000`.
+
+### Biến môi trường chính (`.env.local`)
+Xem chi tiết trong [`.env.example`](.env.example):
+- `AI_PROVIDER`: `"mock"` (chạy thử offline không tốn quota) hoặc `"gemini"` (mặc định production).
+- `GEMINI_API_KEY`: API key Google Gemini phía server (bắt buộc khi `AI_PROVIDER=gemini`).
+- `AI_MODEL`: Mặc định `gemini-2.5-flash`.
+- `RATE_LIMIT_IP_RPM`: Số request tối đa mỗi phút trên mỗi IP (ví dụ `20`).
+- `DAILY_GENERATION_CAP`: Tổng số lượt sinh tối đa mỗi ngày theo giờ Việt Nam (ví dụ `100`).
+- `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`: Bắt buộc khi `NODE_ENV=production` để đồng bộ rate limit và giới hạn ngày trên Vercel Serverless.
+
+### Các lệnh hữu ích
+
+```bash
+npm test         # Chạy toàn bộ unit & API tests bằng Vitest
+npm run build    # Kiểm tra TypeScript và production build Next.js
+npm run test:gemini  # Kiểm tra nhanh kết nối GEMINI_API_KEY thật (1 request mẫu)
+```
