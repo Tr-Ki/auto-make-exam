@@ -46,38 +46,38 @@ export default function ExamLibraryPage() {
     <div className="flex min-h-screen flex-col">
       <Navbar />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 md:flex-row md:items-end">
+      <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
+        <div className="flex flex-col justify-between gap-4 border-b border-[#DCE2EC] pb-6 md:flex-row md:items-end">
           <div>
-            <p className="font-mono text-xs font-semibold uppercase tracking-widest text-blue-600">
+            <p className="text-[13px] font-semibold text-[#243B9A]">
               Kho đề thi công khai
             </p>
-            <h1 className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">
+            <h1 className="mt-1 font-serif text-[28px] font-bold text-[#1B2B5B] sm:text-[36px]">
               Thư viện đề thi & ôn luyện trực tuyến
             </h1>
-            <p className="mt-2 text-sm text-slate-600">
+            <p className="mt-2 text-[15px] text-[#475569]">
               Chọn đề để làm bài trực tuyến ở chế độ Ôn tập (có Gia sư AI) hoặc Thi nghiêm túc.
             </p>
           </div>
           <Link
             href="/studio"
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg bg-[#243B9A] px-4 py-2.5 text-[15px] font-semibold text-white hover:bg-[#1B2B5B]"
           >
             <Sparkles className="h-4 w-4" />
-            Tạo thêm đề bằng AI
+            Mở bàn soạn bài
           </Link>
         </div>
 
         {/* Filters */}
-        <div className="mt-6 grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-3 rounded-2xl border border-[#DCE2EC] bg-white p-4 sm:grid-cols-3">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Tìm tên đề hoặc mã đề (vd: DEMO13)..."
-              className="w-full rounded-xl border border-slate-300 bg-[#FAF9F6] py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500"
+              className="min-h-[44px] w-full rounded-lg border border-[#CBD4E1] bg-[#F4F6F9]/70 py-2 pl-9 pr-3 text-[15px] text-[#1B2B5B] focus:border-[#243B9A] focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -85,7 +85,7 @@ export default function ExamLibraryPage() {
             value={gradeFilter}
             onChange={(e) => setGradeFilter(e.target.value)}
             aria-label="Lọc theo lớp"
-            className="rounded-xl border border-slate-300 bg-[#FAF9F6] px-3 py-2 text-sm outline-none focus:border-blue-500"
+            className="min-h-[44px] rounded-lg border border-[#CBD4E1] bg-[#F4F6F9]/70 px-3 py-2 text-[15px] text-[#1B2B5B] focus:border-[#243B9A] focus:outline-none"
           >
             {grades.map((g) => (
               <option key={g} value={g}>
@@ -98,7 +98,7 @@ export default function ExamLibraryPage() {
             value={subjectFilter}
             onChange={(e) => setSubjectFilter(e.target.value)}
             aria-label="Lọc theo môn"
-            className="rounded-xl border border-slate-300 bg-[#FAF9F6] px-3 py-2 text-sm outline-none focus:border-blue-500"
+            className="min-h-[44px] rounded-lg border border-[#CBD4E1] bg-[#F4F6F9]/70 px-3 py-2 text-[15px] text-[#1B2B5B] focus:border-[#243B9A] focus:outline-none"
           >
             {subjects.map((s) => (
               <option key={s} value={s}>

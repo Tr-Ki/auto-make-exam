@@ -50,17 +50,17 @@ export default function ExamCodeEntryPage() {
     <div className="flex min-h-screen flex-col">
       <Navbar />
 
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 py-12 sm:px-6">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+      <main id="main-content" className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 py-12 sm:px-6">
+        <div className="paper-sheet-shadow rounded-2xl border border-[#DCE2EC] bg-white p-6 sm:p-8">
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#17352E] text-white">
               <KeyRound className="h-5 w-5" />
             </span>
             <div>
-              <h1 className="text-xl font-bold text-slate-900">
+              <h1 className="font-serif text-[21px] font-bold text-[#1B2B5B]">
                 Vào phòng thi bằng mã
               </h1>
-              <p className="text-xs text-slate-500">
+              <p className="text-[13px] text-[#475569]">
                 Nhập mã 6 ký tự giáo viên cung cấp hoặc chọn mã trải nghiệm
               </p>
             </div>

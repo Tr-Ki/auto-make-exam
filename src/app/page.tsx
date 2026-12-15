@@ -1,10 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { ALL_QUESTION_TYPES, QUESTION_TYPE_META } from "@/types/exam";
+import {
+  formatTimeHHMM,
+  getRecentDocumentShortcuts,
+  loadManualDraft,
+  RecentDocumentShortcut,
+  SavedManualDraftState,
+} from "@/lib/studio-preferences";
 import {
   ArrowRight,
   BarChart3,
@@ -13,10 +20,13 @@ import {
   Building2,
   CheckCircle2,
   ChevronDown,
+  Clock,
   FileSpreadsheet,
+  FileText,
   GraduationCap,
   KeyRound,
   Layers,
+  PenLine,
   ShieldCheck,
   Sparkles,
   Timer,
@@ -164,65 +174,56 @@ const FAQS = [
 export default function HomePage() {
   const [activeCert, setActiveCert] = useState("ielts");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [recentDocs, setRecentDocs] = useState<RecentDocumentShortcut[]>([]);
+  const [manualDraft, setManualDraft] = useState<SavedManualDraftState | null>(null);
   const currentCert = CERT_TABS.find((c) => c.id === activeCert) || CERT_TABS[0];
+
+  useEffect(() => {
+    setRecentDocs(getRecentDocumentShortcuts(3));
+    setManualDraft(loadManualDraft());
+  }, []);
 
   return (
     <div className="flex min-h-screen flex-col">
       <Navbar />
 
-      <main>
+      <main id="main-content">
         {/* Hero */}
-        <section className="relative overflow-hidden border-b border-slate-200/80 bg-gradient-to-b from-white via-[#FAF9F6] to-[#FAF9F6] py-16 sm:py-24">
+        <section className="border-b border-[#DCE2EC] bg-white py-14 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mx-auto max-w-3xl text-center">
-              <Link
-                href="/exam/ielts-mini-1"
-                className="mb-6 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-4 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
-              >
-                <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
-                  Mới
-                </span>
-                Luyện thi IELTS & Đề THPT 2025 cùng AI
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-
-              <p className="font-mono text-xs font-semibold uppercase tracking-widest text-blue-600">
-                Nền tảng AI Agentic cho Giáo dục
+              <p className="hero-float-accent inline-flex items-center gap-1.5 rounded-full border border-[#DCE2EC] bg-[#F4F6F9] px-3.5 py-1 text-[13px] font-semibold text-[#17352E]">
+                Sổ soạn bài & Khảo thí trực tuyến · Miễn phí cho giáo viên Việt Nam
               </p>
-              <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl sm:leading-[1.15]">
-                Cách mạng hóa phương pháp tạo đề, khảo thí và luyện tập thông minh
+              <h1 className="mt-3 font-serif text-[36px] font-bold leading-[1.15] tracking-tight text-[#1B2B5B] sm:text-5xl">
+                Soạn đề thi, phiếu bài tập và giáo án chuẩn A4 trong vài phút
               </h1>
-              <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg">
-                Hợp nhất soạn đề bằng AI, phòng thi trực tuyến <strong>13 dạng câu hỏi</strong>,
-                chấm điểm tự động theo Scoring Rubrics và Gia sư AI đồng hành 24/7.
+              <p className="mt-5 text-[17px] leading-relaxed text-[#475569]">
+                Hợp nhất soạn bài bằng AI, nhập đề có sẵn từ Word/PDF/Excel, xuất
+                DOCX kèm công thức Toán và phòng thi trực tuyến{" "}
+                <strong>13 dạng câu hỏi</strong>.
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                 <Link
                   href="/studio"
-                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3.5 text-sm font-semibold text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700"
+                  className="touch-press inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#243B9A] px-6 py-3 text-[15px] font-semibold text-white hover:bg-[#1B2B5B]"
                 >
                   <Sparkles className="h-4 w-4" />
-                  Mở AI Studio tạo đề
+                  Mở bàn soạn bài
                 </Link>
                 <Link
                   href="/exam/code-entry"
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold text-slate-800 shadow-xs transition hover:bg-slate-50"
+                  className="touch-press inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#CBD4E1] bg-white px-6 py-3 text-[15px] font-semibold text-[#1B2B5B] hover:bg-[#F4F6F9]"
                 >
-                  <KeyRound className="h-4 w-4 text-blue-600" />
+                  <KeyRound className="h-4 w-4 text-[#243B9A]" />
                   Vào thi bằng mã
-                </Link>
-                <Link
-                  href="/question-types"
-                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100"
-                >
-                  Thử cả 13 dạng câu hỏi
                 </Link>
               </div>
             </div>
 
             {/* Quick interactive preview strip */}
-            <div className="mx-auto mt-14 max-w-5xl rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+            <div className="mx-auto mt-12 max-w-5xl rounded-2xl border border-[#DCE2EC] bg-[#F4F6F9] p-4 sm:p-5">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {[
                   { code: "DEMO13", label: "Đủ 13 dạng câu hỏi", href: "/exam/demo-13-types" },
@@ -233,20 +234,95 @@ export default function HomePage() {
                   <Link
                     key={demo.code}
                     href={demo.href}
-                    className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-[#FAF9F6] p-3.5 transition hover:border-blue-400 hover:bg-blue-50/40"
+                    className="touch-press group flex min-h-[84px] flex-col justify-between rounded-lg border border-[#DCE2EC] bg-white p-3.5 hover:border-[#243B9A]"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="rounded-md bg-slate-900 px-2 py-0.5 font-mono text-xs font-semibold text-white">
+                      <span className="tabular-nums rounded-lg bg-[#17352E] px-2.5 py-0.5 text-[13px] font-semibold text-white">
                         {demo.code}
                       </span>
-                      <ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600" />
+                      <ArrowRight className="h-4 w-4 text-[#64748B] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#243B9A]" />
                     </div>
-                    <span className="mt-2.5 text-sm font-semibold text-slate-800">
+                    <span className="mt-2 text-[15px] font-semibold text-[#1B2B5B]">
                       {demo.label}
                     </span>
                   </Link>
                 ))}
               </div>
+            </div>
+
+            {/* Adaptive Continue Writing Strip */}
+            <div className="mx-auto mt-6 max-w-5xl rounded-2xl border border-[#DCE2EC] bg-white p-4 sm:p-5">
+              {manualDraft || recentDocs.length > 0 ? (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-[14px] font-bold text-[#1B2B5B]">
+                      <Clock className="h-4 w-4 text-[#17352E]" />
+                      <span>Tiếp tục soạn tài liệu gần nhất</span>
+                    </div>
+                    <Link
+                      href="/studio?tab=library"
+                      className="inline-flex min-h-[44px] items-center text-[13px] font-semibold text-[#243B9A] hover:underline"
+                    >
+                      Mở thư viện đã lưu →
+                    </Link>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                    {manualDraft && (
+                      <Link
+                        href="/studio?mode=manual"
+                        className="touch-press flex min-h-[68px] items-center justify-between gap-3 rounded-lg border border-[#17352E]/30 bg-[#17352E]/5 px-3.5 py-2.5 hover:border-[#17352E]"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-[14px] font-semibold text-[#17352E]">
+                            {manualDraft.meta.title || "Bản nháp đang soạn"}
+                          </p>
+                          <p className="mt-0.5 text-[12px] text-[#475569]">
+                            {manualDraft.drafts.length} câu · Đã lưu lúc{" "}
+                            {formatTimeHHMM(manualDraft.savedAtIso)}
+                          </p>
+                        </div>
+                        <PenLine className="h-4 w-4 shrink-0 text-[#17352E]" />
+                      </Link>
+                    )}
+                    {recentDocs.slice(0, manualDraft ? 2 : 3).map((item) => (
+                      <Link
+                        key={item.id}
+                        href={item.href}
+                        className="touch-press flex min-h-[68px] items-center justify-between gap-3 rounded-lg border border-[#DCE2EC] bg-[#F4F6F9]/70 px-3.5 py-2.5 hover:border-[#243B9A] hover:bg-white"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-[14px] font-semibold text-[#1B2B5B]">
+                            {item.title}
+                          </p>
+                          <p className="mt-0.5 truncate text-[12px] text-[#475569]">
+                            {item.subtitle}
+                          </p>
+                        </div>
+                        <FileText className="h-4 w-4 shrink-0 text-[#243B9A]" />
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+                  <div>
+                    <p className="text-[15px] font-semibold text-[#1B2B5B]">
+                      Chưa có tài liệu nào trên máy này
+                    </p>
+                    <p className="mt-0.5 text-[13px] text-[#475569]">
+                      Bắt đầu bằng 1 câu mô tả ngắn hoặc nhập từ file Word/PDF có sẵn — hệ thống sẽ tự lưu nháp trên trình duyệt.
+                    </p>
+                  </div>
+                  <Link
+                    href="/studio"
+                    className="touch-press inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg border border-[#243B9A]/30 bg-[#243B9A]/5 px-4 py-2 text-[13px] font-semibold text-[#243B9A] hover:bg-[#243B9A]/10"
+                  >
+                    Tạo tài liệu đầu tiên
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              )}
             </div>
           </div>
         </section>

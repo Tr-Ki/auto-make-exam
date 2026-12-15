@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Download, Printer, X } from "lucide-react";
 import { MathText } from "@/components/MathText";
 import {
@@ -76,6 +76,14 @@ export function PrintPreviewModal({
   const [includeAnswers, setIncludeAnswers] = useState(true);
   const [includeExplanations, setIncludeExplanations] = useState(true);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   const supportsAnswerToggle =
     document.kind === "exam" || document.kind === "worksheet";
 
@@ -87,14 +95,14 @@ export function PrintPreviewModal({
       className="a4-print-modal-backdrop fixed inset-0 z-50 flex flex-col overflow-y-auto bg-slate-900/70 p-3 sm:p-6"
     >
       {/* Top Action Toolbar (hidden when printing) */}
-      <div className="no-print mx-auto mb-4 flex w-full max-w-[210mm] flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-md">
+      <div className="no-print mx-auto mb-4 flex w-full max-w-[210mm] flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCE2EC] bg-white px-4 py-3 shadow-md">
         <div className="flex flex-wrap items-center gap-4">
-          <span className="text-sm font-bold text-slate-900">
+          <span className="text-[15px] font-bold text-[#1B2B5B]">
             Xem trước bản in A4
           </span>
           {supportsAnswerToggle && (
-            <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-700">
-              <label className="inline-flex cursor-pointer items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-3 text-[13px] font-medium text-[#1B2B5B]">
+              <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2">
                 <input
                   type="checkbox"
                   checked={includeAnswers}
@@ -103,20 +111,20 @@ export function PrintPreviewModal({
                     setIncludeAnswers(checked);
                     if (!checked) setIncludeExplanations(false);
                   }}
-                  className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                  className="h-5 w-5 rounded border-[#CBD4E1] text-[#243B9A]"
                 />
                 <span>Kèm đáp án</span>
               </label>
 
-              <label className="inline-flex cursor-pointer items-center gap-1.5">
+              <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2">
                 <input
                   type="checkbox"
                   checked={includeExplanations}
                   disabled={!includeAnswers}
                   onChange={(e) => setIncludeExplanations(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-blue-600 disabled:opacity-40"
+                  className="h-5 w-5 rounded border-[#CBD4E1] text-[#243B9A] disabled:opacity-40"
                 />
-                <span className={!includeAnswers ? "text-slate-400" : ""}>
+                <span className={!includeAnswers ? "text-[#94A3B8]" : ""}>
                   Kèm lời giải chi tiết
                 </span>
               </label>
@@ -131,18 +139,18 @@ export function PrintPreviewModal({
             onClick={() =>
               onExportDocx({ includeAnswers, includeExplanations })
             }
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+            className="touch-press inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#CBD4E1] bg-white px-3.5 py-2 text-[13px] font-semibold text-[#1B2B5B] hover:bg-[#F4F6F9] disabled:opacity-50"
           >
-            <Download className="h-3.5 w-3.5 text-blue-600" />
+            <Download className="h-4 w-4 text-[#243B9A]" />
             {exporting ? "Đang xuất Word..." : "Tải Word (.docx)"}
           </button>
 
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+            className="touch-press inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#243B9A] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#1B2B5B]"
           >
-            <Printer className="h-3.5 w-3.5" />
+            <Printer className="h-4 w-4" />
             In A4 / Lưu PDF
           </button>
 
@@ -150,7 +158,7 @@ export function PrintPreviewModal({
             type="button"
             onClick={onClose}
             aria-label="Đóng xem trước"
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+            className="touch-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-lg border border-[#DCE2EC] px-3 py-2 text-[13px] font-semibold text-[#475569] hover:bg-[#F4F6F9]"
           >
             <X className="h-4 w-4" />
             <span className="hidden sm:inline">Đóng</span>
@@ -159,7 +167,7 @@ export function PrintPreviewModal({
       </div>
 
       {/* A4 Sheet */}
-      <article className="a4-print-sheet mx-auto w-full max-w-[210mm] rounded-xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl sm:p-10">
+      <article className="a4-print-sheet mx-auto w-full min-w-0 max-w-[210mm] rounded-xl border border-slate-200 bg-white p-3.5 text-slate-900 shadow-xl sm:p-10">
         {document.kind === "exam" && (
           <div className="space-y-4">
             {/* Vietnamese Exam Header */}
@@ -196,7 +204,7 @@ export function PrintPreviewModal({
                 <h2 className="print-heading mb-2 text-xs font-bold uppercase tracking-wide text-slate-800">
                   Ma trận đặc tả
                 </h2>
-                <table className="w-full border-collapse border border-slate-400 text-xs">
+                <table className="w-full border-collapse border border-slate-400 text-[11px] sm:text-xs">
                   <thead>
                     <tr className="bg-slate-100">
                       <th className="border border-slate-400 px-2 py-1 text-left">
@@ -510,6 +518,7 @@ export function PrintPreviewModal({
                     <strong>Mục tiêu: </strong>
                     <MathText text={act.objective} />
                   </p>
+                  <div className="overflow-x-auto">
                   <table className="w-full border-collapse border border-slate-400 text-xs sm:text-sm">
                     <thead>
                       <tr className="bg-slate-100">
@@ -532,6 +541,7 @@ export function PrintPreviewModal({
                       </tr>
                     </tbody>
                   </table>
+                  </div>
                   <p className="text-xs sm:text-sm">
                     <strong>Sản phẩm dự kiến: </strong>
                     <MathText text={act.expectedProduct} />

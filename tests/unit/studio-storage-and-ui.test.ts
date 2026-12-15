@@ -150,10 +150,17 @@ describe("Studio Step (b) localStorage & UI controls", () => {
   });
 
   it("renders all 3 document type options, GDPT 2018 book series, and warning banners in Studio page", () => {
-    const studioSource = fs.readFileSync(
-      path.join(process.cwd(), "src/app/studio/page.tsx"),
-      "utf8"
-    );
+    const studioFiles = [
+      "src/app/studio/page.tsx",
+      "src/components/studio/constants.ts",
+      "src/components/studio/DocumentTypeSelector.tsx",
+      "src/components/studio/PromptComposer.tsx",
+      "src/components/studio/SpecEditorCard.tsx",
+      "src/components/studio/A4PaperWorkspace.tsx",
+    ];
+    const studioSource = studioFiles
+      .map((f) => fs.readFileSync(path.join(process.cwd(), f), "utf8"))
+      .join("\n");
 
     expect(studioSource).toContain("Đề thi");
     expect(studioSource).toContain("Phiếu bài tập");

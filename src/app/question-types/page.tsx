@@ -74,22 +74,22 @@ export default function QuestionTypesPlaygroundPage() {
     <div className="flex min-h-screen flex-col">
       <Navbar />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end">
+      <main id="main-content" className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
+        <div className="flex flex-col justify-between gap-4 border-b border-[#DCE2EC] pb-6 sm:flex-row sm:items-end">
           <div>
-            <p className="font-mono text-xs font-semibold uppercase tracking-widest text-blue-600">
-              Interactive Playground
+            <p className="text-[13px] font-semibold text-[#243B9A]">
+              Thử nghiệm trực tiếp
             </p>
-            <h1 className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">
+            <h1 className="mt-1 font-serif text-[28px] font-bold text-[#1B2B5B] sm:text-[36px]">
               Trải nghiệm trực tiếp cả 13 dạng câu hỏi
             </h1>
-            <p className="mt-2 text-sm text-slate-600">
+            <p className="mt-2 text-[15px] text-[#475569]">
               Tương tác từng câu hỏi, bấm <strong>Chấm thử ngay</strong> hoặc hỏi Gia sư AI ở mỗi dạng.
             </p>
           </div>
           <Link
             href="/exam/demo-13-types"
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg bg-[#243B9A] px-4 py-2.5 text-[15px] font-semibold text-white hover:bg-[#1B2B5B]"
           >
             Làm bài hoàn chỉnh (DEMO13)
             <ArrowRight className="h-4 w-4" />

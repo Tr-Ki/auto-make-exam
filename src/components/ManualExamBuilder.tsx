@@ -1,6 +1,14 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  ViewTransition,
+} from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -8,16 +16,23 @@ import {
   ArrowUp,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Copy,
+  Eye,
   FileSpreadsheet,
   FileUp,
+  GripVertical,
   Loader2,
   PenLine,
   Plus,
+  RotateCcw,
+  Save,
   Sparkles,
   Trash2,
 } from "lucide-react";
 import { MathText } from "@/components/MathText";
+import { ActionToast } from "@/components/ui/ActionToast";
 import {
   convertDraftsToExamData,
   createEmptyDraftQuestion,
@@ -32,7 +47,76 @@ import {
   ManualQuestionType,
 } from "@/lib/import/types";
 import { hasMathSyntax } from "@/lib/math/parse-math";
+import {
+  formatTimeHHMM,
+  loadManualDraft,
+  saveManualDraft,
+} from "@/lib/studio-preferences";
 import { Question } from "@/types/exam";
+
+export function reorderDraftQuestionByIndex(
+  list: ImportDraftQuestion[],
+  fromIndex: number,
+  toIndex: number
+): ImportDraftQuestion[] {
+  if (
+    fromIndex < 0 ||
+    toIndex < 0 ||
+    fromIndex >= list.length ||
+    toIndex >= list.length ||
+    fromIndex === toIndex
+  ) {
+    return list;
+  }
+  const next = [...list];
+  const [moved] = next.splice(fromIndex, 1);
+  next.splice(toIndex, 0, moved);
+  return next;
+}
+
+export function switchQuestionTypePreservingData(
+  q: ImportDraftQuestion,
+  nextType: ManualQuestionType
+): ImportDraftQuestion {
+  const firstAccepted = q.acceptedAnswers.find((a) => a.trim().length > 0) || "";
+  const selectedMcqText =
+    q.options.find((o) => o.id === q.correctOptionId)?.text?.trim() || "";
+
+  let nextOptions = q.options;
+  if (nextType === "mcq_single" && q.options.length === 0) {
+    nextOptions = [
+      { id: "A", text: firstAccepted || q.sampleAnswer || "" },
+      { id: "B", text: "" },
+      { id: "C", text: "" },
+      { id: "D", text: "" },
+    ];
+  }
+
+  let nextAccepted = q.acceptedAnswers;
+  if (nextType === "short_answer" && q.acceptedAnswers.every((a) => !a.trim())) {
+    const carried = selectedMcqText || q.sampleAnswer || "";
+    nextAccepted = [carried];
+  }
+
+  let nextSampleAnswer = q.sampleAnswer;
+  if (nextType === "essay" && !q.sampleAnswer.trim()) {
+    nextSampleAnswer = firstAccepted || selectedMcqText || "";
+  }
+
+  return {
+    ...q,
+    type: nextType,
+    options: nextOptions,
+    acceptedAnswers: nextAccepted,
+    sampleAnswer: nextSampleAnswer,
+  };
+}
+
+function triggerLightHaptic() {
+  if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+    navigator.vibrate(10);
+  }
+}
 
 export interface ConfirmedManualExamResult {
   title: string;
@@ -117,7 +201,107 @@ export function ManualExamBuilder({ onConfirmExam }: ManualExamBuilderProps) {
   const [importWarnings, setImportWarnings] = useState<string[]>([]);
   const [importSuccessMsg, setImportSuccessMsg] = useState<string | null>(null);
 
+  // Slice 3: Auto-save, Undo, Collapse, Touch Selection & Pointer Drag
+  const [savedAtLabel, setSavedAtLabel] = useState<string | null>(null);
+  const [undoStack, setUndoStack] = useState<ImportDraftQuestion[][]>([]);
+  const [undoToast, setUndoToast] = useState<string | null>(null);
+  const [collapsedIds, setCollapsedIds] = useState<Set<string>>(new Set());
+  const [selectedQuestionId, setSelectedQuestionId] = useState<string | null>(
+    null
+  );
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const hasHydratedDraftRef = useRef(false);
+  const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
   const validation = useMemo(() => validateDraftQuestions(drafts), [drafts]);
+
+  const completedCount = useMemo(
+    () =>
+      drafts.filter(
+        (q) => (validation.errorsByQuestionId[q.id]?.length || 0) === 0
+      ).length,
+    [drafts, validation.errorsByQuestionId]
+  );
+
+  const totalErrorCount = useMemo(
+    () =>
+      validation.globalErrors.length +
+      Object.values(validation.errorsByQuestionId).reduce(
+        (acc, errs) => acc + errs.length,
+        0
+      ),
+    [validation]
+  );
+
+  // Hydrate saved draft once on mount
+  useEffect(() => {
+    const saved = loadManualDraft();
+    if (saved && saved.drafts.length > 0) {
+      setMeta(saved.meta);
+      setDrafts(saved.drafts);
+      setSavedAtLabel(`Đã lưu lúc ${formatTimeHHMM(saved.savedAtIso)}`);
+    }
+    hasHydratedDraftRef.current = true;
+  }, []);
+
+  // Debounced auto-save draft
+  useEffect(() => {
+    if (!hasHydratedDraftRef.current) return;
+    const timer = setTimeout(() => {
+      const savedAtIso = new Date().toISOString();
+      const ok = saveManualDraft({ meta, drafts, savedAtIso });
+      if (ok) {
+        setSavedAtLabel(`Đã lưu lúc ${formatTimeHHMM(savedAtIso)}`);
+      }
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [meta, drafts]);
+
+  const handleManualSaveDraft = useCallback(() => {
+    const savedAtIso = new Date().toISOString();
+    const ok = saveManualDraft({ meta, drafts, savedAtIso });
+    if (ok) {
+      setSavedAtLabel(`Đã lưu lúc ${formatTimeHHMM(savedAtIso)}`);
+      triggerLightHaptic();
+    }
+  }, [meta, drafts]);
+
+  const pushUndoSnapshot = useCallback((snapshot: ImportDraftQuestion[]) => {
+    setUndoStack((prev) => [...prev.slice(-14), snapshot]);
+  }, []);
+
+  const handleUndo = useCallback(() => {
+    setUndoStack((prev) => {
+      if (prev.length === 0) return prev;
+      const last = prev[prev.length - 1];
+      setDrafts(last);
+      setUndoToast(null);
+      triggerLightHaptic();
+      return prev.slice(0, -1);
+    });
+  }, []);
+
+  // Desktop keyboard shortcuts: Ctrl/Cmd+S & Ctrl/Cmd+Z (outside text inputs)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+      if (!mod) return;
+      if (e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        handleManualSaveDraft();
+      } else if (e.key.toLowerCase() === "z" && !e.shiftKey) {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        if (undoStack.length > 0) {
+          e.preventDefault();
+          handleUndo();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleManualSaveDraft, handleUndo, undoStack.length]);
 
   const updateQuestion = (
     id: string,
@@ -128,28 +312,114 @@ export function ManualExamBuilder({ onConfirmExam }: ManualExamBuilderProps) {
   };
 
   const handleChangeQuestionType = (id: string, nextType: ManualQuestionType) => {
-    updateQuestion(id, (q) => ({
-      ...q,
-      type: nextType,
-      options:
-        nextType === "mcq_single" && q.options.length === 0
-          ? [
-              { id: "A", text: "" },
-              { id: "B", text: "" },
-              { id: "C", text: "" },
-              { id: "D", text: "" },
-            ]
-          : q.options,
-      acceptedAnswers:
-        nextType === "short_answer" && q.acceptedAnswers.length === 0
-          ? [""]
-          : q.acceptedAnswers,
-    }));
+    pushUndoSnapshot(drafts);
+    updateQuestion(id, (q) => switchQuestionTypePreservingData(q, nextType));
+  };
+
+  const handleDeleteQuestionWithUndo = (id: string, index: number) => {
+    pushUndoSnapshot(drafts);
+    triggerLightHaptic();
+    startTransition(() => {
+      setDrafts((prev) => deleteDraftQuestion(prev, id));
+      setCollapsedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      if (selectedQuestionId === id) setSelectedQuestionId(null);
+    });
+    setUndoToast(`Đã xóa Câu ${index + 1}.`);
+  };
+
+  const handleDuplicateQuestion = (id: string) => {
+    pushUndoSnapshot(drafts);
+    triggerLightHaptic();
+    startTransition(() =>
+      setDrafts((prev) => duplicateDraftQuestion(prev, id))
+    );
   };
 
   const handleAddQuestion = () => {
     setRequireReviewAck(false);
-    setDrafts((prev) => [...prev, createEmptyDraftQuestion(newQuestionType)]);
+    const created = createEmptyDraftQuestion(newQuestionType);
+    setDrafts((prev) => [...prev, created]);
+    setSelectedQuestionId(created.id);
+    triggerLightHaptic();
+  };
+
+  const toggleCollapseQuestion = (id: string) => {
+    setCollapsedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const collapseAllCompleted = () => {
+    const validIds = drafts
+      .filter((q) => (validation.errorsByQuestionId[q.id]?.length || 0) === 0)
+      .map((q) => q.id);
+    setCollapsedIds(new Set(validIds));
+  };
+
+  const expandAllQuestions = () => {
+    setCollapsedIds(new Set());
+  };
+
+  const handlePointerDragStart = (
+    e: React.PointerEvent<HTMLButtonElement>,
+    questionId: string,
+    fromIndex: number
+  ) => {
+    e.preventDefault();
+    setDraggingId(questionId);
+    setDragOverIndex(fromIndex);
+
+    const onMove = (moveEvt: PointerEvent) => {
+      for (let i = 0; i < drafts.length; i += 1) {
+        const el = cardRefs.current[drafts[i].id];
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (moveEvt.clientY >= rect.top && moveEvt.clientY <= rect.bottom) {
+          setDragOverIndex(i);
+          break;
+        }
+      }
+    };
+
+    const onUp = (upEvt: PointerEvent) => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+
+      let targetIndex = fromIndex;
+      for (let i = 0; i < drafts.length; i += 1) {
+        const el = cardRefs.current[drafts[i].id];
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (upEvt.clientY >= rect.top && upEvt.clientY <= rect.bottom) {
+          targetIndex = i;
+          break;
+        }
+      }
+
+      if (targetIndex !== fromIndex) {
+        pushUndoSnapshot(drafts);
+        triggerLightHaptic();
+        startTransition(() => {
+          setDrafts((prev) =>
+            reorderDraftQuestionByIndex(prev, fromIndex, targetIndex)
+          );
+        });
+      }
+      setDraggingId(null);
+      setDragOverIndex(null);
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
   };
 
   const handleImportFiles = async () => {
@@ -583,13 +853,24 @@ export function ManualExamBuilder({ onConfirmExam }: ManualExamBuilderProps) {
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
-            <h2 className="text-base font-bold text-slate-900">
-              Danh sách câu hỏi ({drafts.length} câu · Tổng{" "}
-              <span className="font-mono text-blue-700">
-                {validation.totalPoints} điểm
-              </span>
-              )
-            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-bold text-slate-900">
+                Danh sách câu hỏi ({drafts.length} câu · Tổng{" "}
+                <span className="tabular-nums font-mono text-blue-700">
+                  {validation.totalPoints} điểm
+                </span>
+                )
+              </h2>
+              {savedAtLabel && (
+                <span className="rounded-full bg-[#17352E]/10 px-2.5 py-0.5 text-[12px] font-semibold text-[#17352E]">
+                  {savedAtLabel}
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 text-[12px] text-[#475569]">
+              Tiến độ: {completedCount}/{drafts.length} câu hoàn thiện
+              {totalErrorCount > 0 ? ` · ${totalErrorCount} lỗi cần sửa` : ""}
+            </p>
             {validation.reviewCount > 0 && (
               <p className="mt-0.5 text-xs font-semibold text-amber-700">
                 Có {validation.reviewCount} câu được gắn nhãn &ldquo;Cần kiểm tra&rdquo;.
@@ -598,6 +879,19 @@ export function ManualExamBuilder({ onConfirmExam }: ManualExamBuilderProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {drafts.length > 1 && (
+              <button
+                type="button"
+                onClick={
+                  collapsedIds.size > 0
+                    ? expandAllQuestions
+                    : collapseAllCompleted
+                }
+                className="touch-press inline-flex min-h-[44px] items-center rounded-lg border border-[#DCE2EC] bg-white px-3 py-2 text-[12px] font-semibold text-[#1B2B5B] hover:bg-[#F4F6F9]"
+              >
+                {collapsedIds.size > 0 ? "Mở tất cả" : "Thu gọn câu xong"}
+              </button>
+            )}
             <label htmlFor="new-question-type" className="sr-only">
               Loại câu hỏi mới
             </label>
@@ -607,7 +901,7 @@ export function ManualExamBuilder({ onConfirmExam }: ManualExamBuilderProps) {
               onChange={(e) =>
                 setNewQuestionType(e.target.value as ManualQuestionType)
               }
-              className="rounded-xl border border-slate-300 bg-[#FAF9F6] px-2.5 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-blue-600"
+              className="min-h-[44px] rounded-xl border border-slate-300 bg-[#FAF9F6] px-2.5 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-blue-600"
             >
               <option value="mcq_single">Trắc nghiệm</option>
               <option value="true_false">Đúng / Sai</option>
@@ -617,8 +911,8 @@ export function ManualExamBuilder({ onConfirmExam }: ManualExamBuilderProps) {
 
             <button
               type="button"
-              onClick={handleAddQuestion}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+              onClick={() => startTransition(() => handleAddQuestion())}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#243B9A] px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-[#1B2B5B]"
             >
               <Plus className="h-4 w-4" />
               Thêm câu hỏi
@@ -628,7 +922,7 @@ export function ManualExamBuilder({ onConfirmExam }: ManualExamBuilderProps) {
 
         <div className="mt-4 space-y-4">
           {drafts.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-300 bg-[#FAF9F6] p-6 text-center text-xs text-slate-600">
+            <div className="rounded-lg border border-dashed border-[#CBD4E1] bg-[#F4F6F9]/50 p-6 text-center text-[13px] text-[#475569]">
               Chưa có câu hỏi nào. Bấm <strong>Thêm câu hỏi</strong> hoặc tải file để bắt đầu.
             </div>
           ) : (
@@ -636,21 +930,44 @@ export function ManualExamBuilder({ onConfirmExam }: ManualExamBuilderProps) {
               const qErrors = showValidation
                 ? validation.errorsByQuestionId[q.id] || []
                 : [];
+              const isCollapsed = collapsedIds.has(q.id) && qErrors.length === 0;
+              const isSelected = selectedQuestionId === q.id;
+              const isDragTarget =
+                draggingId !== null && dragOverIndex === idx && draggingId !== q.id;
+
               return (
+                <ViewTransition key={q.id}>
                 <div
-                  key={q.id}
-                  className={`rounded-xl border p-4 ${
-                    qErrors.length > 0
-                      ? "border-rose-300 bg-rose-50/40"
+                  ref={(el) => {
+                    cardRefs.current[q.id] = el;
+                  }}
+                  onClick={() => setSelectedQuestionId(q.id)}
+                  className={`rounded-lg border p-4 transition-colors duration-150 ${
+                    isDragTarget
+                      ? "border-[#243B9A] ring-2 ring-[#243B9A]/25"
+                      : qErrors.length > 0
+                      ? "border-[#C62F2F] border-l-4 bg-[#C62F2F]/5"
                       : q.needsReview
-                      ? "border-amber-300 bg-amber-50/40"
-                      : "border-slate-200 bg-[#FAF9F6]"
-                  }`}
+                      ? "border-[#F6D54A] border-l-4 bg-[#F6D54A]/15"
+                      : isSelected
+                      ? "border-[#243B9A]/50 bg-white"
+                      : "border-[#DCE2EC] bg-[#F4F6F9]/40"
+                  } ${draggingId === q.id ? "opacity-60" : ""}`}
                 >
-                  {/* Top Row: Index, Type, Points, Actions */}
+                  {/* Top Row: Drag handle, Index, Type, Points, Actions */}
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-blue-700">
+                      <button
+                        type="button"
+                        onPointerDown={(e) => handlePointerDragStart(e, q.id, idx)}
+                        aria-label={`Kéo thả sắp xếp câu ${idx + 1}`}
+                        title="Kéo để sắp xếp thứ tự"
+                        className="touch-press inline-flex min-h-[44px] min-w-[44px] cursor-grab touch-none items-center justify-center rounded-lg border border-[#DCE2EC] bg-white text-[#475569] active:cursor-grabbing"
+                      >
+                        <GripVertical className="h-4 w-4" />
+                      </button>
+
+                      <span className="tabular-nums font-mono text-xs font-bold text-blue-700">
                         Câu {idx + 1}
                       </span>
 
@@ -663,7 +980,7 @@ export function ManualExamBuilder({ onConfirmExam }: ManualExamBuilderProps) {
                             e.target.value as ManualQuestionType
                           )
                         }
-                        className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800 outline-none focus:border-blue-600"
+                        className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 outline-none focus:border-blue-600"
                       >
                         <option value="mcq_single">Trắc nghiệm</option>
                         <option value="true_false">Đúng / Sai</option>
@@ -690,7 +1007,7 @@ export function ManualExamBuilder({ onConfirmExam }: ManualExamBuilderProps) {
                               points: Number(e.target.value),
                             }))
                           }
-                          className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-xs outline-none focus:border-blue-600"
+                          className="tabular-nums min-h-[44px] w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-xs outline-none focus:border-blue-600"
                         />
                       </div>
 
@@ -705,50 +1022,123 @@ export function ManualExamBuilder({ onConfirmExam }: ManualExamBuilderProps) {
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleCollapseQuestion(q.id);
+                        }}
+                        aria-label={
+                          isCollapsed
+                            ? `Mở rộng câu ${idx + 1}`
+                            : `Thu gọn câu ${idx + 1}`
+                        }
+                        className="touch-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#475569] hover:bg-white hover:text-[#1B2B5B]"
+                      >
+                        {isCollapsed ? (
+                          <ChevronDown className="h-4 w-4" />
+                        ) : (
+                          <ChevronUp className="h-4 w-4" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
                         disabled={idx === 0}
                         onClick={() =>
-                          setDrafts((prev) => moveDraftQuestion(prev, q.id, "up"))
+                          startTransition(() =>
+                            setDrafts((prev) => moveDraftQuestion(prev, q.id, "up"))
+                          )
                         }
                         aria-label={`Đưa câu ${idx + 1} lên`}
-                        className="rounded p-1 text-slate-500 hover:bg-white hover:text-slate-900 disabled:opacity-30"
+                        className="touch-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#475569] hover:bg-white hover:text-[#1B2B5B] disabled:opacity-30"
                       >
-                        <ArrowUp className="h-3.5 w-3.5" />
+                        <ArrowUp className="h-4 w-4" />
                       </button>
                       <button
                         type="button"
                         disabled={idx === drafts.length - 1}
                         onClick={() =>
-                          setDrafts((prev) =>
-                            moveDraftQuestion(prev, q.id, "down")
+                          startTransition(() =>
+                            setDrafts((prev) =>
+                              moveDraftQuestion(prev, q.id, "down")
+                            )
                           )
                         }
                         aria-label={`Đưa câu ${idx + 1} xuống`}
-                        className="rounded p-1 text-slate-500 hover:bg-white hover:text-slate-900 disabled:opacity-30"
+                        className="touch-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#475569] hover:bg-white hover:text-[#1B2B5B] disabled:opacity-30"
                       >
-                        <ArrowDown className="h-3.5 w-3.5" />
+                        <ArrowDown className="h-4 w-4" />
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
-                          setDrafts((prev) => duplicateDraftQuestion(prev, q.id))
-                        }
+                        onClick={() => handleDuplicateQuestion(q.id)}
                         aria-label={`Nhân bản câu ${idx + 1}`}
-                        className="rounded p-1 text-slate-500 hover:bg-white hover:text-blue-600"
+                        className="touch-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#475569] hover:bg-white hover:text-[#243B9A]"
                       >
-                        <Copy className="h-3.5 w-3.5" />
+                        <Copy className="h-4 w-4" />
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
-                          setDrafts((prev) => deleteDraftQuestion(prev, q.id))
-                        }
+                        onClick={() => handleDeleteQuestionWithUndo(q.id, idx)}
                         aria-label={`Xóa câu ${idx + 1}`}
-                        className="rounded p-1 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                        className="touch-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#475569] hover:bg-[#C62F2F]/10 hover:text-[#C62F2F]"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
+
+                  {/* Touch quick-action toolbar when selected */}
+                  {isSelected && (
+                    <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-[#DCE2EC] bg-white px-2.5 py-2 text-[12px]">
+                      <span className="font-semibold text-[#17352E]">
+                        Thao tác nhanh:
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => toggleCollapseQuestion(q.id)}
+                        className="touch-press inline-flex min-h-[44px] items-center rounded-lg border border-[#DCE2EC] px-2.5 font-semibold text-[#1B2B5B] hover:bg-[#F4F6F9]"
+                      >
+                        {isCollapsed ? "Sửa câu" : "Thu gọn"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateQuestion(q.id, (prev) => ({
+                            ...prev,
+                            points: Math.max(0.25, Number(prev.points || 0) + 0.5),
+                          }))
+                        }
+                        className="touch-press inline-flex min-h-[44px] items-center rounded-lg border border-[#DCE2EC] px-2.5 font-semibold text-[#1B2B5B] hover:bg-[#F4F6F9]"
+                      >
+                        +0.5 điểm
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDuplicateQuestion(q.id)}
+                        className="touch-press inline-flex min-h-[44px] items-center rounded-lg border border-[#DCE2EC] px-2.5 font-semibold text-[#243B9A] hover:bg-[#F4F6F9]"
+                      >
+                        Nhân bản
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteQuestionWithUndo(q.id, idx)}
+                        className="touch-press inline-flex min-h-[44px] items-center rounded-lg border border-[#C62F2F]/30 px-2.5 font-semibold text-[#C62F2F] hover:bg-[#C62F2F]/10"
+                      >
+                        Xóa
+                      </button>
+                    </div>
+                  )}
+
+                  {isCollapsed ? (
+                    <div className="flex items-center justify-between gap-3 rounded-lg bg-white/80 px-3 py-2.5 text-[13px] text-[#475569]">
+                      <p className="min-w-0 flex-1 truncate font-medium text-[#1B2B5B]">
+                        {q.prompt.trim() || "(Chưa nhập nội dung)"}
+                      </p>
+                      <span className="shrink-0 font-mono text-[12px] font-semibold text-[#17352E]">
+                        Đáp án: {summarizeAnswer(q)}
+                      </span>
+                    </div>
+                  ) : (
+                    <>
 
                   {/* Review Reasons */}
                   {q.needsReview && q.reviewReasons && q.reviewReasons.length > 0 && (
@@ -974,7 +1364,10 @@ export function ManualExamBuilder({ onConfirmExam }: ManualExamBuilderProps) {
                       ))}
                     </div>
                   )}
+                    </>
+                  )}
                 </div>
+                </ViewTransition>
               );
             })
           )}
@@ -1022,15 +1415,19 @@ export function ManualExamBuilder({ onConfirmExam }: ManualExamBuilderProps) {
                         </td>
                         <td className="px-3 py-2 text-center">
                           {hasErr ? (
-                            <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-800">
+                            <span className="rounded-lg bg-[#C62F2F]/15 px-2 py-0.5 text-[11px] font-bold text-[#C62F2F]">
                               Có lỗi
                             </span>
                           ) : q.needsReview ? (
-                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                            <span className="rounded-lg bg-[#F6D54A] px-2 py-0.5 text-[11px] font-bold text-[#1B2B5B]">
                               Cần kiểm tra
                             </span>
+                          ) : !q.prompt.trim() ? (
+                            <span className="rounded-lg bg-slate-200/70 px-2 py-0.5 text-[11px] font-semibold text-[#475569]">
+                              Chưa nhập
+                            </span>
                           ) : (
-                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                            <span className="rounded-lg bg-[#17352E]/12 px-2 py-0.5 text-[11px] font-bold text-[#17352E]">
                               Hợp lệ
                             </span>
                           )}
@@ -1090,12 +1487,68 @@ export function ManualExamBuilder({ onConfirmExam }: ManualExamBuilderProps) {
         <button
           type="button"
           onClick={() => handleConfirmBuildExam(false)}
-          className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700"
+          className="touch-press mt-5 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#17352E] px-5 py-3 text-[15px] font-semibold text-white hover:bg-[#1B2B5B]"
         >
           <Sparkles className="h-4 w-4" />
           Xác nhận dữ liệu & Tạo bài kiểm tra
         </button>
+
+        {/* Sticky Touch Action Bar */}
+        <div className="sticky bottom-3 z-30 mt-4 rounded-xl border border-[#DCE2EC] bg-white/95 px-2 py-2 backdrop-blur-xs sm:px-2.5">
+          <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+            <span className="tabular-nums text-[12px] font-semibold text-[#1B2B5B]">
+              {completedCount}/{drafts.length} câu · {validation.totalPoints} đ
+              {totalErrorCount > 0 ? ` · ${totalErrorCount} lỗi` : ""}
+            </span>
+            <div className="grid grid-cols-4 gap-1 sm:flex sm:items-center sm:gap-1.5">
+              <button
+                type="button"
+                onClick={handleManualSaveDraft}
+                className="touch-press inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg border border-[#DCE2EC] bg-white px-1.5 text-[11px] font-semibold text-[#1B2B5B] hover:bg-[#F4F6F9] sm:px-2.5 sm:text-[12px]"
+              >
+                <Save className="h-3.5 w-3.5 shrink-0 text-[#17352E]" />
+                <span className="truncate">Lưu</span>
+              </button>
+              <button
+                type="button"
+                disabled={undoStack.length === 0}
+                onClick={handleUndo}
+                className="touch-press inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg border border-[#DCE2EC] bg-white px-1.5 text-[11px] font-semibold text-[#1B2B5B] hover:bg-[#F4F6F9] disabled:opacity-40 sm:px-2.5 sm:text-[12px]"
+              >
+                <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">Hoàn tác</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => startTransition(() => handleAddQuestion())}
+                className="touch-press inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg bg-[#243B9A] px-1.5 text-[11px] font-semibold text-white hover:bg-[#1B2B5B] sm:px-2.5 sm:text-[12px]"
+              >
+                <Plus className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate sm:hidden">Câu</span>
+                <span className="hidden sm:inline">Thêm câu</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleConfirmBuildExam(false)}
+                className="touch-press inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg bg-[#17352E] px-1.5 text-[11px] font-semibold text-white hover:bg-[#1B2B5B] sm:px-2.5 sm:text-[12px]"
+              >
+                <Eye className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate sm:hidden">Xem</span>
+                <span className="hidden sm:inline">Xem trước</span>
+              </button>
+            </div>
+          </div>
+        </div>
       </section>
+
+      <ActionToast
+        visible={undoToast !== null}
+        tone="info"
+        message={undoToast || ""}
+        undoLabel="Hoàn tác"
+        onUndo={handleUndo}
+        onDismiss={() => setUndoToast(null)}
+      />
     </div>
   );
 }

@@ -1,25 +1,171 @@
 @import "tailwindcss";
 
 :root {
-  --background: #faf9f6;
-  --foreground: #0f172a;
+  --background: #f4f6f9;
+  --foreground: #1b2b5b;
   --surface: #ffffff;
-  --primary: #2563eb;
-  --emerald: #059669;
-  --amber: #d97706;
+  --primary: #243b9a;
+  --blackboard: #17352e;
+  --danger: #c62f2f;
+  --highlight: #f6d54a;
+  --border-subtle: #dce2ec;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-commissioner), system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --color-surface: var(--surface);
+  --color-primary: var(--primary);
+  --color-blackboard: var(--blackboard);
+  --color-danger: var(--danger);
+  --color-highlight: var(--highlight);
+  --font-sans: var(--font-sans-ui), system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-serif-paper), "Times New Roman", Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html {
+  scroll-padding-bottom: 120px;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+/* Global high-contrast keyboard focus ring */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile press feedback for touch & pointer targets */
+.touch-press {
+  transition:
+    transform 120ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.touch-press:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+/* Clean horizontal swipe strip without ugly scrollbars */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes skeleton-breathe {
+  0%, 100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+.skeleton-pulse {
+  animation: skeleton-breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes hero-accent-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.hero-float-accent {
+  animation: hero-accent-float 4.5s ease-in-out infinite;
+}
+
+/* A4 paper surface shadow (used exclusively on the central A4 document sheet) */
+.paper-sheet-shadow {
+  box-shadow:
+    0 1px 2px rgba(27, 43, 91, 0.06),
+    0 12px 32px -12px rgba(27, 43, 91, 0.14);
+}
+
+/* View Transition API recipes (120ms / 200ms / 320ms) */
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes vt-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-paper-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+::view-transition-old(.vt-fade) {
+  animation: vt-fade-out 120ms ease-out both;
+}
+::view-transition-new(.vt-fade) {
+  animation: vt-fade-in 200ms ease-out both;
+}
+
+::view-transition-old(.vt-paper-reveal) {
+  animation: vt-fade-out 120ms ease-out both;
+}
+::view-transition-new(.vt-paper-reveal) {
+  animation: vt-paper-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .touch-press:active:not(:disabled) {
+    transform: none;
+  }
+  .skeleton-pulse,
+  .hero-float-accent {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
 
 @page {
@@ -34,7 +180,11 @@ body {
     display: none !important;
   }
   html,
-  body {
+  html {
+  scroll-padding-bottom: 120px;
+}
+
+body {
     background: #ffffff !important;
     color: #000000 !important;
     font-size: 11pt;
