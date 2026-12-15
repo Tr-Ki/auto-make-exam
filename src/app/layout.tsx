@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Commissioner, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import "katex/dist/katex.min.css";
 
 const commissioner = Commissioner({
   variable: "--font-commissioner",

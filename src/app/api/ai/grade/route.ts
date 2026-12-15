@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Thiếu dữ liệu câu hỏi." }, { status: 400 });
     }
 
-    const aiConfig = resolveAIConfig(req.headers);
+    const aiConfig = resolveAIConfig();
     const text = (answer?.textValue || "").trim();
 
     if (aiConfig && text.length > 0) {

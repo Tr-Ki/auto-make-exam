@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const aiConfig = resolveAIConfig(req.headers);
+    const aiConfig = resolveAIConfig();
 
     if (aiConfig) {
       try {

@@ -275,7 +275,7 @@ export async function POST(req: NextRequest) {
         ? requestedTypes
         : ["mcq_single", "true_false_multi", "fill_blank", "numerical", "essay"];
 
-    const aiConfig = resolveAIConfig(req.headers);
+    const aiConfig = resolveAIConfig();
 
     if (aiConfig) {
       try {

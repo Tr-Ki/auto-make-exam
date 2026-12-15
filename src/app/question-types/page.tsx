@@ -8,7 +8,6 @@ import { QuestionRenderer } from "@/components/QuestionRenderer";
 import { AITutorDrawer } from "@/components/AITutorDrawer";
 import { SEED_EXAMS } from "@/data/seedExams";
 import { gradeObjectiveQuestion } from "@/lib/grader";
-import { getAISettings } from "@/lib/storage";
 import {
   Question,
   QuestionGradeResult,
@@ -42,13 +41,10 @@ export default function QuestionTypesPlaygroundPage() {
 
     setGradingId(q.id);
     try {
-      const settings = getAISettings();
       const resp = await fetch("/api/ai/grade", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-ai-provider": settings.provider,
-          ...(settings.apiKey ? { "x-ai-key": settings.apiKey } : {}),
         },
         body: JSON.stringify({ question: q, answer: ans }),
       });

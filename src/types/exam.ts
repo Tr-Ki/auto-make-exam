@@ -222,6 +222,10 @@ export interface Question {
   rubric?: RubricCriterion[];
   sampleAnswer?: string;
   minWords?: number;
+
+  // post-generation semantic check flags
+  isSuspect?: boolean;
+  suspectReasons?: string[];
 }
 
 export interface Exam {
@@ -289,10 +293,4 @@ export interface ExamSubmission {
   maxScore: number;
   answers: Record<string, StudentAnswer>;
   results: Record<string, QuestionGradeResult>;
-}
-
-export interface AISettings {
-  provider: "gemini" | "openai";
-  apiKey: string;
-  model?: string;
 }

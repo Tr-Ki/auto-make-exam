@@ -83,8 +83,8 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/studio?tab=settings" className="hover:text-blue-600">
-                  Cấu hình Gemini / OpenAI API Key
+                <Link href="/terms" className="hover:text-blue-600">
+                  Điều khoản & Quyền riêng tư
                 </Link>
               </li>
               <li>
@@ -98,7 +98,7 @@ export function Footer() {
 
         <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-slate-200 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center">
           <p>© 2026 EduExam AI Workspace. Xây dựng cho dạy & học hiện đại.</p>
-          <p className="font-mono">Next.js App Router · 13 Question Types · Local-first + Optional LLM</p>
+          <p className="font-mono">Next.js App Router · 13 Question Types · Miễn phí không cần đăng nhập</p>
         </div>
       </div>
     </footer>

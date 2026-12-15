@@ -9,7 +9,6 @@ import { QuestionRenderer } from "@/components/QuestionRenderer";
 import { AITutorDrawer } from "@/components/AITutorDrawer";
 import { gradeObjectiveQuestion } from "@/lib/grader";
 import {
-  getAISettings,
   getExamByIdOrCode,
   saveSubmission,
 } from "@/lib/storage";
@@ -125,7 +124,6 @@ function ExamRunnerContent() {
 
     try {
       const results: Record<string, QuestionGradeResult> = {};
-      const settings = getAISettings();
 
       for (const q of exam.questions) {
         const ans = answers[q.id];
@@ -137,8 +135,6 @@ function ExamRunnerContent() {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
-                "x-ai-provider": settings.provider,
-                ...(settings.apiKey ? { "x-ai-key": settings.apiKey } : {}),
               },
               body: JSON.stringify({ question: q, answer: ans }),
             });

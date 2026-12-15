@@ -5,23 +5,13 @@ export interface ResolvedAIConfig {
   apiKey: string;
 }
 
-export function resolveAIConfig(headers: Headers): ResolvedAIConfig | null {
-  const headerProvider = headers.get("x-ai-provider");
-  const headerKey = (headers.get("x-ai-key") || "").trim();
-
-  if (headerKey) {
-    return {
-      provider: headerProvider === "openai" ? "openai" : "gemini",
-      apiKey: headerKey,
-    };
-  }
-
+/**
+ * Server-only AI config resolver. Chỉ đọc API key từ biến môi trường server.
+ */
+export function resolveAIConfig(): ResolvedAIConfig | null {
   const envGemini = (process.env.GEMINI_API_KEY || "").trim();
   const envOpenAI = (process.env.OPENAI_API_KEY || "").trim();
 
-  if (headerProvider === "openai" && envOpenAI) {
-    return { provider: "openai", apiKey: envOpenAI };
-  }
   if (envGemini) {
     return { provider: "gemini", apiKey: envGemini };
   }
@@ -67,7 +57,6 @@ export async function callLLMText(
     return content;
   }
 
-  // Gemini REST API
   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
     config.apiKey
   )}`;

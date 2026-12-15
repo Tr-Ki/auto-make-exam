@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import { Question, QUESTION_TYPE_META } from "@/types/exam";
-import { getAISettings } from "@/lib/storage";
 import { Bot, Loader2, Send, Sparkles, X } from "lucide-react";
 
 interface ChatMessage {
@@ -47,13 +46,10 @@ export function AITutorDrawer({ question, onClose }: AITutorDrawerProps) {
     setLoading(true);
 
     try {
-      const settings = getAISettings();
       const res = await fetch("/api/ai/tutor", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-ai-provider": settings.provider,
-          ...(settings.apiKey ? { "x-ai-key": settings.apiKey } : {}),
         },
         body: JSON.stringify({
           question,
